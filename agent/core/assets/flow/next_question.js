@@ -1,0 +1,1 @@
+(function(){var n=document.getElementById('nextQuestion');if(n&&n.style.display!=='none'&&n.offsetParent!==null){n.click();return;}var t=document.getElementById('topreview2');if(t&&t.style.display!=='none'&&t.offsetParent!==null){t.click();return;}var li=document.querySelector('[onclick*="getTheNextQuestion"]');if(li){getTheNextQuestion(li,1);return;}})()

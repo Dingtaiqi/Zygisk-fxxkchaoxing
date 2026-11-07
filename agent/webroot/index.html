@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>学习通答题助手</title>
+<style>
+/* 单文件、零外部依赖；只面向普通使用者，页面不展示任何内部实现信息 */
+:root{
+  --bg:#0e1116;--card:#161b22;--card2:#0b0f14;--line:#273040;
+  --txt:#e6edf3;--dim:#8b98a8;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--err:#f85149;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);font:15px/1.6 -apple-system,"Segoe UI",Roboto,"HarmonyOS Sans SC","MiSans","Noto Sans SC",sans-serif}
+body{padding:64px 0 82px}
+
+/* 顶栏 */
+#hdr{position:fixed;top:0;left:0;right:0;height:56px;z-index:20;display:flex;align-items:center;gap:8px;
+  padding:0 16px;background:rgba(14,17,22,.97);border-bottom:1px solid var(--line)}
+#dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+#dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+#hdr .name{font-size:17px;font-weight:700;letter-spacing:.3px}
+#hdrVer{margin-left:auto;font-size:12px;color:var(--dim)}
+
+/* 提示横幅 */
+.banner{display:none;margin:0 16px 14px;border:1px solid #6b4b12;background:#2a2010;color:#f0c674;
+  border-radius:14px;padding:14px;font-size:14px;line-height:1.6}
+.banner.show{display:block}
+.banner .sub{display:block;margin-top:4px;font-size:12.5px;color:#c9a85a}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 16px 14px}
+.card>h2,.card>summary{font-size:14px;color:var(--dim);font-weight:600;letter-spacing:.3px;margin-bottom:12px}
+.card>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;margin-bottom:0}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary::before{content:"＋";font-size:13px;color:var(--acc)}
+details[open]>summary::before{content:"－"}
+details[open]>summary{margin-bottom:12px}
+
+/* 状态 */
+.statusrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.statusbox{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.statusbox span{display:block;font-size:12px;color:var(--dim)}
+.statusbox b{display:block;font-size:17px;font-weight:700;margin-top:3px}
+.statusbox small{display:block;font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.5}
+.hint{font-size:12.5px;line-height:1.65;color:var(--dim);margin-top:10px}
+.hint b{color:var(--txt);font-weight:600}
+.okc{color:var(--ok)}.warnc{color:var(--warn)}.errc{color:var(--err)}.dimc{color:var(--dim)}
+
+/* 按钮 */
+.btn{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;
+  color:var(--txt);background:#202a37;cursor:pointer;line-height:1.3}
+.btn:active{filter:brightness(1.25)}
+.btn:disabled{opacity:.45}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#04121f}
+.btn.green{background:var(--ok);border-color:var(--ok);color:#04180a}
+.btn.small{padding:8px 12px;font-size:13px;border-radius:10px;font-weight:600}
+.btn.block{display:block;width:100%}
+.btn.big{font-size:18px;padding:17px 14px;border-radius:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>.btn{flex:1 1 120px}
+.row .btn.small{flex:0 0 auto}
+
+/* 表单 */
+.fld{margin-bottom:12px}
+.fld:last-child{margin-bottom:0}
+.fld label{display:block;font-size:12.5px;color:var(--dim);margin-bottom:5px}
+input,select{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);
+  border-radius:10px;padding:11px 12px;font:14px/1.4 inherit;min-height:44px}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+input[type=password]{letter-spacing:.5px}
+.inline{display:flex;gap:8px;align-items:stretch}
+.inline>input{flex:1;min-width:0}
+.inline>.btn{flex:0 0 auto}
+
+/* 开关行 */
+.switchrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.switchrow .t{font-size:15px;font-weight:600}
+.switchrow .d{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.5}
+.switch{position:relative;display:inline-block;width:48px;height:28px;flex:0 0 auto}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;min-height:0;cursor:pointer}
+.switch .slider{position:absolute;inset:0;border-radius:99px;background:#26303c;transition:.18s;border:1px solid var(--line)}
+.switch .slider::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;transition:.18s}
+.switch input:checked+.slider{background:var(--ok);border-color:var(--ok)}
+.switch input:checked+.slider::after{left:23px}
+
+/* 关于 */
+.aboutrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.aboutrow:last-child{border-bottom:none}
+.aboutrow span{color:var(--dim)}
+.aboutrow b{font-weight:600}
+.aboutrow a{color:#66b2ff;text-decoration:none;word-break:break-all;text-align:right;margin-left:14px}
+.steps{margin:0;padding-left:20px}
+.steps li{margin-bottom:10px;font-size:14px;line-height:1.6}
+.steps li:last-child{margin-bottom:0}
+.faq{margin-bottom:14px}
+.faq:last-child{margin-bottom:0}
+.faq b{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.faq div{font-size:13px;color:var(--dim);line-height:1.65}
+
+/* 底部 tab */
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(14,17,22,.98);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs div{flex:1;text-align:center;padding:12px 0 14px;color:var(--dim);font-size:14px;cursor:pointer}
+#tabs div.on{color:var(--acc);font-weight:700}
+.page{display:none}
+.page.on{display:block}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(12px);z-index:30;
+  max-width:86vw;padding:12px 18px;border-radius:12px;background:#1f2937;border:1px solid var(--line);
+  color:var(--txt);font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+  text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:#1d5c31;background:#12251a}
+#toast.err{border-color:#6d2327;background:#2a1416}
+#toast.warn{border-color:#6b4b12;background:#251d0d}
+
+.body-nobridge button:not(.always){pointer-events:none;opacity:.45}
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <span id="dot"></span>
+  <span class="name">学习通答题助手</span>
+  <span id="hdrVer"></span>
+</header>
+
+<div class="banner" id="bannerBridge">
+  请在 KernelSU 管理器中打开本页面
+  <span class="sub">当前页面只能查看，无法执行操作。</span>
+  <div class="row" style="margin-top:10px"><button class="btn small always" id="btnBridgeRetry">重新检测</button></div>
+</div>
+
+<main>
+
+<!-- ══════════════════ 首页 ══════════════════ -->
+<section class="page on" id="pgHome">
+  <div class="card">
+    <h2>状态</h2>
+    <div class="statusrow">
+      <div class="statusbox">
+        <span>运行状态</span>
+        <b id="stRun">…</b>
+        <small id="stRunNote"></small>
+      </div>
+      <div class="statusbox">
+        <span>时效状态</span>
+        <b id="stTime">…</b>
+        <small id="stTimeNote"></small>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn small" id="btnRefresh">刷新状态</button>
+    </div>
+    <div class="hint" id="homeHint"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="btn" id="btnNext">下一题</button>
+      <label class="switchrow" style="flex:1 1 180px;gap:8px">
+        <span style="font-size:13px;color:var(--dim)">下一题后自动继续答题</span>
+        <span class="switch"><input type="checkbox" id="autoNext"><span class="slider"></span></span>
+      </label>
+    </div>
+    <div class="hint">打开学习通并停留在题目页面后，按音量键开始答题（手势可在「设置 → 音量键操作」里调整）。答题过程中请让学习通保持在前台。</div>
+  </div>
+
+  <div class="card">
+    <h2>状态条（悬浮窗）</h2>
+    <div class="hint" style="margin-top:0">在学习通页面左上角显示一个小提示条，可标记当前状态；点击状态条本身会把它隐藏。</div>
+    <div class="fld" style="margin-top:12px">
+      <label>显示文字</label>
+      <input id="hudText" maxlength="60" placeholder="例如：答题中…">
+    </div>
+    <div class="row">
+      <button class="btn small" id="btnHudShow">显示</button>
+      <button class="btn small" id="btnHudUpdate">更新文字</button>
+      <button class="btn small" id="btnHudHide">隐藏</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ 设置 ══════════════════ -->
+<section class="page" id="pgSet">
+  <div class="card">
+    <h2>接口设置</h2>
+    <div class="fld">
+      <label>接口地址</label>
+      <input id="cfgUrl" placeholder="填写服务商提供的接口地址">
+    </div>
+    <div class="fld">
+      <label>接口密钥</label>
+      <div class="inline">
+        <input id="cfgKey" type="password" autocomplete="off" spellcheck="false" placeholder="填写服务商提供的密钥">
+        <button class="btn small" id="btnKeyEye">显示</button>
+      </div>
+    </div>
+    <div class="fld">
+      <label>模型名称</label>
+      <input id="cfgModel" placeholder="填写服务商提供的模型名称">
+    </div>
+    <div class="fld">
+      <label>思考强度</label>
+      <select id="cfgEffort">
+        <option value="">默认</option>
+        <option value="off">不思考</option>
+        <option value="low">低</option>
+        <option value="medium">中</option>
+        <option value="high">高</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="switchrow">
+      <div>
+        <div class="t">图片识别</div>
+        <div class="d">图片题让 AI 看图（需要所选模型支持看图）</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="cfgVision"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <details class="card" id="advBox">
+    <summary>高级设置（一般无需修改）</summary>
+    <div class="switchrow">
+      <div>
+        <div class="t">自动翻到下一题</div>
+        <div class="d">开启后，使用兼容模式答题时自动进入下一题</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="cfgAutoMode"><span class="slider"></span></label>
+    </div>
+    <div class="hint">日常按音量键答题一次只答当前题目；需要连续答题时请用首页的「下一题（自动继续）」。</div>
+  </details>
+
+  <div class="card">
+    <h2>保存</h2>
+    <div class="row"><button class="btn pri" id="btnSaveCfg">保存设置</button></div>
+    <div class="hint" id="cfgSaveState">修改后请点「保存设置」。</div>
+  </div>
+
+  <div class="card">
+    <h2>音量键操作</h2>
+    <div class="switchrow">
+      <div>
+        <div class="t">启用音量键操作</div>
+        <div class="d">修改启用状态后，需要重启手机生效</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="volEnabled"><span class="slider"></span></label>
+    </div>
+    <div class="fld" style="margin-top:14px">
+      <label>双击音量上键</label>
+      <select id="volDouble">
+        <option value="start">答题（推荐）</option>
+        <option value="compat">兼容模式（旧版流程）</option>
+        <option value="next">下一题</option>
+        <option value="hud">显示或隐藏状态条</option>
+        <option value="none">不启用</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>长按音量上键</label>
+      <select id="volLong">
+        <option value="start">答题（推荐）</option>
+        <option value="compat">兼容模式（旧版流程）</option>
+        <option value="next">下一题</option>
+        <option value="hud">显示或隐藏状态条</option>
+        <option value="none">不启用</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>双击音量下键</label>
+      <select id="volDownDouble">
+        <option value="start">答题（推荐）</option>
+        <option value="compat">兼容模式（旧版流程）</option>
+        <option value="next">下一题</option>
+        <option value="hud">显示或隐藏状态条</option>
+        <option value="none">不启用</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>同时按音量上键和下键</label>
+      <select id="volCombo">
+        <option value="start">答题（推荐）</option>
+        <option value="compat">兼容模式（旧版流程）</option>
+        <option value="next">下一题</option>
+        <option value="hud">显示或隐藏状态条</option>
+        <option value="none">不启用</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>手势灵敏度</label>
+      <select id="volSensitivity">
+        <option value="low">低（不易误触）</option>
+        <option value="medium">中</option>
+        <option value="high">高（更容易触发）</option>
+      </select>
+    </div>
+    <div class="row"><button class="btn pri" id="btnSaveVol">保存手势设置</button></div>
+    <div class="hint" id="volSaveState">修改手势后请点「保存手势设置」。</div>
+    <div class="hint">音量键操作只在打开学习通并进入题目页面后生效；按键本身仍会调节音量。</div>
+  </div>
+</section>
+
+<!-- ══════════════════ 关于 ══════════════════ -->
+<section class="page" id="pgAbout">
+  <div class="card">
+    <h2>关于</h2>
+    <div class="aboutrow"><span>名称</span><b>学习通答题助手</b></div>
+    <div class="aboutrow"><span>版本</span><b id="aboutVer">—</b></div>
+  </div>
+
+  <div class="card">
+    <h2>交流群</h2>
+    <div class="aboutrow"><span>Telegram</span><a href="https://t.me/+swaD2DFfG_g3OGE1" target="_blank" rel="noopener">点击加入 Telegram 群</a></div>
+    <div class="aboutrow"><span>QQ 群</span><a href="https://qm.qq.com/q/Zp9I46AEAC" target="_blank" rel="noopener">点击链接加入群聊【门前流水尚能西，休将白发唱黄鸡】</a></div>
+  </div>
+
+  <div class="card">
+    <h2>使用步骤</h2>
+    <ol class="steps">
+      <li>📖 打开学习通，进入作业或考试的题目页面。</li>
+      <li>⚡ 按音量键开始答题，等待自动作答完成。</li>
+      <li>👆 需要下一题时，双击音量下键，或回到本页点「下一题」。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>常见问题</h2>
+    <div class="faq">
+      <b>按音量键没有开始答题？</b>
+      <div>请先打开学习通并停留在题目页面，再按音量键；也可以回本页点「刷新状态」看看是否已就绪。若仍无反应，请确认「设置 → 音量键操作」已启用。</div>
+    </div>
+    <div class="faq">
+      <b>提示需要联网验证？</b>
+      <div>点「刷新状态」会直接联网验证有效期（约 4 秒），不需要先打开学习通；保持网络畅通即可。</div>
+    </div>
+    <div class="faq">
+      <b>提示已到期？</b>
+      <div>有效期已经结束，此时答题会被拒绝，请联系提供者获取新版本。</div>
+    </div>
+    <div class="faq">
+      <b>图片题 AI 看不到图片？</b>
+      <div>请在设置中开启「图片识别」，并使用支持看图的模型。</div>
+    </div>
+    <div class="faq">
+      <b>音量键没有反应？</b>
+      <div>请确认已开启音量键操作，并且学习通正处于题目页面；刚修改启用状态后需要重启手机。</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav id="tabs">
+  <div class="on" data-pg="pgHome">首页</div>
+  <div data-pg="pgSet">设置</div>
+  <div data-pg="pgAbout">关于</div>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── 内部常量：只用于和模块通信，不在页面上展示 ── */
+  var CACHE = '/data/data/com.chaoxing.mobile/cache';
+  var MOD = '/data/adb/modules/cxagent';
+  var P_TRIGGER = CACHE + '/cx-trigger';
+  var P_CFG = CACHE + '/cx-config.json';
+  var P_TIMEGATE = CACHE + '/cx-timegate.txt';
+  var P_MTG = MOD + '/cx-timegate.txt';
+  var P_TIMEGATE_BIN = MOD + '/bin/cxtimegate';
+  var P_VOLCONF = MOD + '/cxvolkey.conf';
+  var P_VOLPID = MOD + '/cxvolkey.pid';
+  var P_MODPROP = MOD + '/module.prop';
+
+  /* ── 页面提示文案（自检对它们做禁用字样检查） ── */
+  var MSG = {
+    saved: '已保存',
+    saveFail: '保存失败，请稍后重试',
+    sendFail: '发送失败，请稍后重试',
+    opFail: '操作失败，请稍后重试',
+    needOpen: '请先打开学习通并停留在题目页面',
+    startSent: '已开始作答，请保持学习通在前台',
+    nextSent: '已发送「下一题」',
+    autoNext: '已发送「下一题」，稍后自动继续答题',
+    expired: '有效期已到期，本次操作可能无法完成',
+    verifying: '正在联网验证有效期，请保持网络畅通',
+    verifyLater: '首次使用或长时间未用会自动联网验证，请保持网络畅通',
+    hudShown: '状态条已显示',
+    hudHidden: '状态条已隐藏',
+    hudNeedText: '请先输入要显示的文字',
+    gestureSaved: '已保存，操作手势立即生效',
+    gestureSavedRestart: '已保存，操作手势立即生效；启用状态将在重启手机后生效',
+    gestureSavedManual: '已保存，请重启手机后使用音量键操作',
+    bridgeFail: '请在 KernelSU 管理器中打开本页面',
+    fillRequired: '请填写接口地址和模型名称',
+    badUrl: '接口地址格式不正确，请填写完整的服务商地址'
+  };
+
+  /* ── 基础工具 ── */
+  function $(id) { return document.getElementById(id); }
+  function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+  function setText(id, t) { var el = $(id); if (el) el.textContent = (t == null ? '' : String(t)); }
+  function setClass(id, c) { var el = $(id); if (el) el.className = c || ''; }
+
+  var toastTimer = null;
+  function toast(msg, type, ms) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = ''; }, ms || 2600);
+  }
+
+  function withBusy(btn, busyText, fn) {
+    if (!btn || btn.disabled) return Promise.resolve();
+    var old = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = busyText;
+    return Promise.resolve().then(fn).catch(function () {
+      toast(MSG.opFail, 'err');
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = old;
+    });
+  }
+
+  function truncUtf8(s, max) {
+    var n = 0, out = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i), add = 1, take = 1;
+      if (c < 0x80) add = 1;
+      else if (c < 0x800) add = 2;
+      else if (c >= 0xD800 && c <= 0xDBFF) { add = 4; take = 2; }
+      else add = 3;
+      if (n + add > max) break;
+      out += s.substr(i, take);
+      n += add;
+      i += take - 1;
+    }
+    return out;
+  }
+
+  /* ── 与模块通信的桥（三种调用方式自动探测，失败时只提示打开方式） ── */
+  var BRIDGE = { ok: false, mode: null, probing: false };
+  var cbSeq = 0;
+  var EXEC_TIMEOUT_MS = 30000;
+
+  function makeRes(errno, stdout, stderr) {
+    return {
+      errno: (typeof errno === 'number' ? errno : 0),
+      stdout: String(stdout == null ? '' : stdout),
+      stderr: String(stderr == null ? '' : stderr)
+    };
+  }
+
+  function execCb(cmd, withOptions) {
+    return new Promise(function (resolve) {
+      var name = '__cxcb' + (++cbSeq) + '_' + Date.now();
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve(makeRes(-2, '', 'timeout'));
+      }, EXEC_TIMEOUT_MS);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[name]; } catch (e) { /* ignore */ }
+      }
+      window[name] = function (errno, stdout, stderr) {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve(makeRes(errno, stdout, stderr));
+      };
+      try {
+        if (withOptions) ksu.exec(cmd, '{}', name);
+        else ksu.exec(cmd, name);
+      } catch (e) {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve(makeRes(-1, '', 'error'));
+      }
+    });
+  }
+
+  function execSync(cmd) {
+    try {
+      var out = ksu.exec(cmd);
+      if (out && typeof out.then === 'function') {
+        return new Promise(function (resolve) {
+          out.then(function (v) {
+            if (v && typeof v === 'object') resolve(makeRes(v.errno, v.stdout, v.stderr));
+            else resolve(makeRes(0, v, ''));
+          }, function () { resolve(makeRes(-1, '', 'error')); });
+        });
+      }
+      return Promise.resolve(makeRes(0, out, ''));
+    } catch (e) {
+      return Promise.resolve(makeRes(-1, '', 'error'));
+    }
+  }
+
+  function ksuExec(cmd) {
+    if (!BRIDGE.ok) return Promise.resolve(makeRes(-127, '', 'no bridge'));
+    if (BRIDGE.mode === 'cb2') return execCb(cmd, false);
+    if (BRIDGE.mode === 'cb3') return execCb(cmd, true);
+    if (BRIDGE.mode === 'sync') return execSync(cmd);
+    return Promise.resolve(makeRes(-127, '', 'no bridge'));
+  }
+
+  function probeWith(p) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () {
+        if (done) return;
+        done = true;
+        resolve(false);
+      }, 2500);
+      Promise.resolve(p).then(function (r) {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        resolve(!!r && /CXPROBE_OK/.test(r.stdout || ''));
+      }, function () {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        resolve(false);
+      });
+    });
+  }
+
+  function setBridgeUi(ok) {
+    var banner = $('bannerBridge');
+    if (ok) {
+      if (banner) banner.classList.remove('show');
+      document.body.classList.remove('body-nobridge');
+      setClass('dot', 'ok');
+    } else {
+      if (banner) banner.classList.add('show');
+      document.body.classList.add('body-nobridge');
+      setClass('dot', '');
+    }
+  }
+
+  function detectBridge() {
+    if (BRIDGE.probing) return Promise.resolve(BRIDGE.ok);
+    BRIDGE.probing = true;
+    BRIDGE.ok = false;
+    BRIDGE.mode = null;
+    var hasKsu = (typeof ksu !== 'undefined' && ksu && typeof ksu.exec === 'function');
+    if (!hasKsu) {
+      BRIDGE.probing = false;
+      setBridgeUi(false);
+      return Promise.resolve(false);
+    }
+    var candidates = [
+      { mode: 'cb2', fn: function (c) { return execCb(c, false); } },
+      { mode: 'cb3', fn: function (c) { return execCb(c, true); } },
+      { mode: 'sync', fn: function (c) { return execSync(c); } }
+    ];
+    var i = 0;
+    function next() {
+      if (i >= candidates.length) {
+        BRIDGE.probing = false;
+        BRIDGE.ok = false;
+        setBridgeUi(false);
+        return Promise.resolve(false);
+      }
+      var c = candidates[i++];
+      return probeWith(c.fn('echo CXPROBE_OK')).then(function (ok) {
+        if (ok) {
+          BRIDGE.ok = true;
+          BRIDGE.mode = c.mode;
+          BRIDGE.probing = false;
+          setBridgeUi(true);
+          return true;
+        }
+        return next();
+      });
+    }
+    return next();
+  }
+
+  /* ── 文件写入 / 读取工具（内部实现，不对页面展示） ── */
+  function writeCacheFile(path, content, mode) {
+    var cmd = 'D=' + shq(CACHE) + '; F=' + shq(path) + '; T=' + shq(path + '.tmp') + '; ' +
+      'printf %s ' + shq(content) + ' > "$T" && chmod ' + (mode || '644') + ' "$T" ' +
+      '&& { O=$(stat -c %u:%g "$D" 2>/dev/null); [ -n "$O" ] && chown "$O" "$T" 2>/dev/null; true; } ' +
+      '&& { restorecon "$T" 2>/dev/null; true; } ' +
+      '&& mv -f "$T" "$F" && echo CXOK';
+    return ksuExec(cmd);
+  }
+
+  function writePlainFile(path, content, mode) {
+    var cmd = 'F=' + shq(path) + '; T=' + shq(path + '.tmp') + '; ' +
+      'printf %s ' + shq(content) + ' > "$T" && chmod ' + (mode || '644') + ' "$T" ' +
+      '&& mv -f "$T" "$F" && echo CXOK';
+    return ksuExec(cmd);
+  }
+
+  function isOk(r) { return !!(r && /CXOK/.test(r.stdout || '')); }
+
+  function splitSections(text) {
+    var out = {};
+    var cur = null;
+    String(text || '').split('\n').forEach(function (line) {
+      var mm = /^@@([A-Z]+)$/.exec(line.trim());
+      if (mm) { cur = mm[1]; out[cur] = []; return; }
+      if (cur) out[cur].push(line);
+    });
+    Object.keys(out).forEach(function (k) { out[k] = out[k].join('\n'); });
+    return out;
+  }
+
+  function kvParse(text) {
+    var out = {};
+    String(text || '').split('\n').forEach(function (line) {
+      line = line.replace(/\r$/, '');
+      if (!line || line.charAt(0) === '#' || line.indexOf('=') < 0) return;
+      var i = line.indexOf('=');
+      out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    });
+    return out;
+  }
+
+  /* ── 触发投递（内部动作） ── */
+  function fire(content) {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return Promise.resolve(false); }
+    if (!content) return Promise.resolve(false);
+    return writeCacheFile(P_TRIGGER, content, '644').then(function (r) {
+      return isOk(r);
+    });
+  }
+
+  /* ── 运行状态 / 时效状态（只呈现结论，不展示任何内部信息） ── */
+  var ST = { ready: false, pid: '', tg: '' };
+  var STATUS_CMD = [
+    'M=' + shq(MOD),
+    'D=' + shq(CACHE),
+    'echo @@V',
+    'grep "^version=" "$M/module.prop" 2>/dev/null | head -1 | cut -d= -f2-',
+    'echo @@P',
+    'pidof com.chaoxing.mobile 2>/dev/null | tr " " "\\n" | head -1',
+    'echo @@R',
+    'ls -t "$D"/cx-rn.*.log 2>/dev/null | head -1',
+    'echo @@T',
+    'cat ' + shq(P_TIMEGATE) + ' 2>/dev/null',
+    'echo @@T2',
+    'cat ' + shq(P_MTG) + ' 2>/dev/null'
+  ].join('; ');
+
+  function parseTimeGateVerdict(text) {
+    var m = /(?:^|\s)verdict=([^\s]+)/i.exec(' ' + String(text || ''));
+    if (!m) return '';
+    return String(m[1]).replace(/\(.*$/, '').trim().toUpperCase();
+  }
+
+  function renderRunStatus() {
+    var runEl = $('stRun'), noteEl = $('stRunNote');
+    if (!runEl) return;
+    if (!BRIDGE.ok) {
+      runEl.textContent = '—';
+      runEl.className = 'dimc';
+      if (noteEl) { noteEl.textContent = MSG.bridgeFail; noteEl.className = 'dimc'; }
+    } else if (ST.ready) {
+      runEl.textContent = '已就绪';
+      runEl.className = 'okc';
+      if (noteEl) { noteEl.textContent = '可以按音量键'; noteEl.className = 'dimc'; }
+    } else if (!ST.pid) {
+      runEl.textContent = '请先打开学习通';
+      runEl.className = 'warnc';
+      if (noteEl) { noteEl.textContent = '打开学习通并进入题目页面后即可使用'; noteEl.className = 'dimc'; }
+    } else {
+      runEl.textContent = '未就绪';
+      runEl.className = 'warnc';
+      if (noteEl) { noteEl.textContent = '请完全关闭学习通后重新打开'; noteEl.className = 'dimc'; }
+    }
+    var hint = $('homeHint');
+    if (hint) {
+      hint.textContent = ST.ready
+        ? '已就绪，可以按音量键。'
+        : '请先打开学习通并停留在题目页面。';
+    }
+  }
+
+  function renderTimeGate() {
+    var el = $('stTime'), note = $('stTimeNote');
+    if (!el) return;
+    if (!BRIDGE.ok) {
+      el.textContent = '—';
+      el.className = 'dimc';
+      if (note) { note.textContent = MSG.bridgeFail; note.className = 'dimc'; }
+      return;
+    }
+    if (!ST.pid && !ST.tg) {
+      el.textContent = '—';
+      el.className = 'dimc';
+      if (note) { note.textContent = '点「刷新状态」即可直接验证'; note.className = 'dimc'; }
+      return;
+    }
+    if (ST.tg === 'OK') {
+      el.textContent = '有效期正常';
+      el.className = 'okc';
+      if (note) { note.textContent = '可以正常使用'; note.className = 'dimc'; }
+    } else if (ST.tg === 'EXPIRED') {
+      el.textContent = '已到期';
+      el.className = 'errc';
+      if (note) { note.textContent = '请联系提供者获取新版本'; note.className = 'dimc'; }
+    } else if (ST.tg === 'SYNCING') {
+      el.textContent = '正在联网验证…';
+      el.className = 'warnc';
+      if (note) { note.textContent = '约 4 秒，请保持网络畅通'; note.className = 'dimc'; }
+    } else if (ST.tg === 'NO_TRUSTED_TIME') {
+      el.textContent = '需要联网验证';
+      el.className = 'warnc';
+      if (note) { note.textContent = '请保持网络畅通，答题时会自动验证'; note.className = 'dimc'; }
+    } else {
+      el.textContent = '需要联网验证';
+      el.className = 'warnc';
+      if (note) { note.textContent = '首次使用或长时间未用时，会自动联网验证'; note.className = 'dimc'; }
+    }
+  }
+
+  /* ── 刷新状态即对时：直接运行模块自带的 root 对时工具，不依赖学习通进程 ──
+     旧做法是往学习通 cache 投递 #TIMEGATE（需学习通在跑、注入进程轮询才生效）；
+     v2.0.5 起模块带 bin/cxtimegate，WebUI（root）直接跑它完成联网对时，
+     状态写到模块目录；旧版模块没有该工具时自动退回旧路径。 */
+  var SYNC = { busy: false, lastAt: 0 };
+  function runTimeSync() {
+    return ksuExec(P_TIMEGATE_BIN + ' refresh quiet').then(function (r) {
+      var err = String((r && r.stderr) || '');
+      if (r && r.errno === 0) return true;
+      if (r && (r.errno === 127 || /not found|No such file|Permission denied|no bridge/.test(err))) {
+        return fire('#TIMEGATE').then(function (ok) { return !!ok; });
+      }
+      return false;
+    }, function () { return false; });
+  }
+
+  function maybeAutoVerify(skip) {
+    if (skip || !BRIDGE.ok || SYNC.busy || ST.tg === 'OK') return;
+    var now = Date.now();
+    if (now - SYNC.lastAt < 30000) return;
+    SYNC.lastAt = now;
+    SYNC.busy = true;
+    ST.tg = 'SYNCING';
+    renderTimeGate();
+    runTimeSync().then(function () {
+      SYNC.busy = false;
+      readStatus(true);
+    });
+  }
+
+  function readStatus(skipAuto) {
+    return ksuExec(STATUS_CMD).then(function (r) {
+      var sec = splitSections(r.stdout);
+      var ver = (sec.V || '').trim();
+      if (ver) { setText('hdrVer', ver); setText('aboutVer', ver); }
+      ST.pid = (sec.P || '').trim();
+      var rn = (sec.R || '').trim();
+      ST.ready = false;
+      if (ST.pid) {
+        var m = /cx-rn\.(\d+)\.log$/.exec(rn);
+        ST.ready = !!(m && m[1] === ST.pid);
+      }
+      // 优先读独立对时工具写的模块目录状态；没有就用注入进程写的老状态文件
+      var tg = parseTimeGateVerdict(sec.T2 || '');
+      if (!tg) tg = parseTimeGateVerdict(sec.T || '');
+      ST.tg = tg;
+      renderRunStatus();
+      renderTimeGate();
+      maybeAutoVerify(skipAuto);
+    }, function () {
+      renderRunStatus();
+      renderTimeGate();
+    });
+  }
+
+  function refreshStatus(skipAuto, forceSync) {
+    if (!BRIDGE.ok) { renderRunStatus(); renderTimeGate(); return Promise.resolve(); }
+    if (forceSync && !SYNC.busy) {
+      SYNC.busy = true;
+      SYNC.lastAt = Date.now();
+      ST.tg = 'SYNCING';
+      renderTimeGate();
+      return runTimeSync().then(function () {
+        SYNC.busy = false;
+        return readStatus(true);
+      });
+    }
+    return readStatus(skipAuto);
+  }
+
+  function homeWarn() {
+    if (ST.tg === 'EXPIRED') return MSG.expired;
+    if (!ST.ready) return MSG.needOpen;
+    if (ST.tg === 'SYNCING') return MSG.verifying;
+    if (ST.tg !== 'OK') return MSG.verifyLater;
+    return '';
+  }
+
+  /* ── 首页动作 ── */
+  function startAnswer() {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return Promise.resolve(); }
+    return fire('#AI2R').then(function (ok) {
+      if (!ok) { toast(MSG.sendFail, 'err'); return; }
+      var warn = homeWarn();
+      if (warn) toast(warn, 'warn', 4200);
+      else toast(MSG.startSent, 'ok', 3600);
+      setTimeout(refreshStatus, 1800);
+      setTimeout(refreshStatus, 5200);
+    });
+  }
+
+  function nextQuestion() {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return Promise.resolve(); }
+    var auto = $('autoNext') && $('autoNext').checked;
+    return fire('#NEXTJS').then(function (ok) {
+      if (!ok) { toast(MSG.sendFail, 'err'); return; }
+      var warn = homeWarn();
+      if (warn) toast(warn, 'warn', 4200);
+      else toast(auto ? MSG.autoNext : MSG.nextSent, 'ok', 3200);
+      if (auto) {
+        setTimeout(function () {
+          fire('#AI2R').then(function (ok2) {
+            if (ok2) toast(MSG.startSent, 'ok', 3200);
+          });
+          setTimeout(refreshStatus, 2000);
+        }, 3000);
+      }
+      setTimeout(refreshStatus, 1800);
+    });
+  }
+
+  /* ── 状态条（悬浮窗）动作 ── */
+  function hudShow() {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return; }
+    var text = truncUtf8(($('hudText') || {}).value || '', 255).trim();
+    fire(text ? ('#HUD show ' + text) : '#HUD show').then(function (ok) {
+      if (ok) toast(MSG.hudShown, 'ok');
+      else toast(MSG.sendFail, 'err');
+    });
+  }
+
+  function hudUpdate() {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return; }
+    var raw = (($('hudText') || {}).value || '');
+    var text = truncUtf8(raw, 255).trim();
+    if (!text) { toast(MSG.hudNeedText, 'warn'); return; }
+    fire('#HUD update ' + text).then(function (ok) {
+      if (ok) toast(MSG.hudShown, 'ok');
+      else toast(MSG.sendFail, 'err');
+    });
+  }
+
+  function hudHide() {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return; }
+    fire('#HUD hide').then(function (ok) {
+      if (ok) toast(MSG.hudHidden, 'ok');
+      else toast(MSG.sendFail, 'err');
+    });
+  }
+
+  /* ── 设置：接口 / 图片 / 高级（写配置文件，内部键名不对页面展示） ── */
+  var CFG = { raw: {} };
+  var CFG_DEF = {
+    api_url: 'https://api.deepseek.com/v1/chat/completions',
+    api_key: '',
+    model: 'deepseek-flash',
+    effort: '',
+    q_len: 900,
+    answer_mode: 'conservative',
+    prompt_tpl: '',
+    ai2_url: '', ai2_key: '', ai2_model: '',
+    ai3_url: '', ai3_key: '', ai3_model: '',
+    ocs_url: '',
+    vision: 0,
+    ctx_limit: 0,
+    search_json: '',
+    guard_auto: 0
+  };
+
+  function fillConfigForm(c) {
+    if (!$('cfgUrl')) return;
+    var effort = String(c.effort == null ? '' : c.effort);
+    if (effort === 'minimal' || effort === 'min') effort = 'low';
+    if (effort === 'max' || effort === 'xhigh') effort = 'high';
+    if (['', 'off', 'low', 'medium', 'high'].indexOf(effort) < 0) effort = '';
+    $('cfgUrl').value = String(c.api_url == null ? '' : c.api_url);
+    $('cfgKey').value = String(c.api_key == null ? '' : c.api_key);
+    $('cfgModel').value = String(c.model == null ? '' : c.model);
+    $('cfgEffort').value = effort;
+    $('cfgVision').checked = Number(c.vision) === 1;
+    var mode = String(c.answer_mode == null ? 'conservative' : c.answer_mode);
+    $('cfgAutoMode').checked = mode === 'aggressive';
+  }
+
+  function loadConfig() {
+    if (!BRIDGE.ok) return Promise.resolve();
+    return ksuExec('cat ' + shq(P_CFG) + ' 2>/dev/null').then(function (r) {
+      var raw = (r.stdout || '').trim();
+      var parsed = null;
+      if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+      CFG.raw = (parsed && typeof parsed === 'object') ? parsed : {};
+      var merged = {};
+      var k;
+      for (k in CFG_DEF) { if (CFG_DEF.hasOwnProperty(k)) merged[k] = CFG_DEF[k]; }
+      for (k in CFG.raw) { if (CFG.raw.hasOwnProperty(k)) merged[k] = CFG.raw[k]; }
+      fillConfigForm(merged);
+    });
+  }
+
+  function collectConfig() {
+    var url = ($('cfgUrl').value || '').trim();
+    var key = ($('cfgKey').value || '').trim();
+    var model = ($('cfgModel').value || '').trim();
+    if (!url || !model) { toast(MSG.fillRequired, 'warn'); return null; }
+    if (!/^https?:\/\/\S+$/i.test(url)) { toast(MSG.badUrl, 'warn'); return null; }
+    var out = {};
+    var k;
+    for (k in CFG.raw) { if (CFG.raw.hasOwnProperty(k)) out[k] = CFG.raw[k]; }
+    out.api_url = url;
+    out.api_key = key;
+    out.model = model;
+    out.effort = $('cfgEffort').value || '';
+    out.vision = $('cfgVision').checked ? 1 : 0;
+    out.answer_mode = $('cfgAutoMode').checked ? 'aggressive' : 'conservative';
+    return out;
+  }
+
+  function saveConfig() {
+    var out = collectConfig();
+    if (!out) return Promise.resolve(false);
+    var json = JSON.stringify(out);
+    if ($('cfgSaveState')) { $('cfgSaveState').textContent = '正在保存…'; $('cfgSaveState').className = 'hint dimc'; }
+    return writeCacheFile(P_CFG, json, '644').then(function (r) {
+      if (!isOk(r)) {
+        if ($('cfgSaveState')) { $('cfgSaveState').textContent = MSG.saveFail; $('cfgSaveState').className = 'hint errc'; }
+        toast(MSG.saveFail, 'err');
+        return false;
+      }
+      CFG.raw = out;
+      if ($('cfgSaveState')) { $('cfgSaveState').textContent = MSG.saved; $('cfgSaveState').className = 'hint okc'; }
+      toast(MSG.saved, 'ok');
+      return true;
+    });
+  }
+
+  /* ── 设置：音量键（写音量键配置，内部键名不对页面展示） ── */
+  var VOL = { raw: {}, enabledAtLoad: true };
+  var VOL_DEF = {
+    enabled: '1',
+    debounce_ms: '400',
+    long_ms: '800',
+    cooldown_ms: '600',
+    combo_window_ms: '250',
+    require_foreground: '1',
+    max_oom_adj: '200',
+    double_cmd: '#AI2R',
+    long_cmd: '#AI',
+    down_double_cmd: '#NEXTJS',
+    combo_cmd: '#HUD toggle',
+    target: 'com.chaoxing.mobile',
+    trigger: CACHE + '/cx-trigger'
+  };
+  var CMD_OPT = {
+    start: '#AI2R',
+    compat: '#AI',
+    next: '#NEXTJS',
+    hud: '#HUD toggle',
+    none: ''
+  };
+  var SENS_PRESET = {
+    low: { debounce_ms: '600', long_ms: '1200' },
+    medium: { debounce_ms: '400', long_ms: '800' },
+    high: { debounce_ms: '250', long_ms: '500' }
+  };
+
+  function cmdToOpt(cmd) {
+    var c = String(cmd == null ? '' : cmd).trim();
+    if (c === '#AI2R') return 'start';
+    if (c === '#AI') return 'compat';
+    if (c === '#NEXTJS') return 'next';
+    if (c === '#HUD toggle') return 'hud';
+    return 'none';
+  }
+
+  function sensFromValues(d, l) {
+    d = Number(d); l = Number(l);
+    if (d >= 550 || l >= 1100) return 'low';
+    if (d <= 300 && l <= 650) return 'high';
+    return 'medium';
+  }
+
+  function fillVolumeForm(conf) {
+    if (!$('volEnabled')) return;
+    $('volEnabled').checked = String(conf.enabled) !== '0';
+    $('volDouble').value = cmdToOpt(conf.double_cmd);
+    $('volLong').value = cmdToOpt(conf.long_cmd);
+    $('volDownDouble').value = cmdToOpt(conf.down_double_cmd);
+    $('volCombo').value = cmdToOpt(conf.combo_cmd);
+    $('volSensitivity').value = sensFromValues(conf.debounce_ms, conf.long_ms);
+    VOL.enabledAtLoad = $('volEnabled').checked;
+  }
+
+  function loadVolume() {
+    if (!BRIDGE.ok) return Promise.resolve();
+    return ksuExec('cat ' + shq(P_VOLCONF) + ' 2>/dev/null').then(function (r) {
+      var parsed = kvParse(r.stdout || '');
+      var merged = {};
+      var k;
+      for (k in VOL_DEF) { if (VOL_DEF.hasOwnProperty(k)) merged[k] = VOL_DEF[k]; }
+      for (k in parsed) { if (parsed.hasOwnProperty(k)) merged[k] = parsed[k]; }
+      VOL.raw = merged;
+      fillVolumeForm(merged);
+    });
+  }
+
+  function saveVolume() {
+    if (!BRIDGE.ok) { toast(MSG.bridgeFail, 'err'); return Promise.resolve(); }
+    var presets = SENS_PRESET[$('volSensitivity').value] || SENS_PRESET.medium;
+    var merged = {};
+    var k;
+    for (k in VOL_DEF) { if (VOL_DEF.hasOwnProperty(k)) merged[k] = VOL_DEF[k]; }
+    for (k in VOL.raw) { if (VOL.raw.hasOwnProperty(k)) merged[k] = VOL.raw[k]; }
+    merged.enabled = $('volEnabled').checked ? '1' : '0';
+    merged.double_cmd = CMD_OPT[$('volDouble').value] || '';
+    merged.long_cmd = CMD_OPT[$('volLong').value] || '';
+    merged.down_double_cmd = CMD_OPT[$('volDownDouble').value] || '';
+    merged.combo_cmd = CMD_OPT[$('volCombo').value] || '';
+    merged.debounce_ms = presets.debounce_ms;
+    merged.long_ms = presets.long_ms;
+    var names = ['enabled', 'debounce_ms', 'long_ms', 'cooldown_ms', 'combo_window_ms',
+      'require_foreground', 'max_oom_adj', 'double_cmd', 'long_cmd',
+      'down_double_cmd', 'combo_cmd', 'target', 'trigger'];
+    var lines = ['# 由 WebUI 保存（自动生成）'];
+    names.forEach(function (name) { lines.push(name + '=' + merged[name]); });
+    var text = lines.join('\n') + '\n';
+    if ($('volSaveState')) { $('volSaveState').textContent = '正在保存…'; $('volSaveState').className = 'hint dimc'; }
+    return writePlainFile(P_VOLCONF, text, '644').then(function (r) {
+      if (!isOk(r)) {
+        if ($('volSaveState')) { $('volSaveState').textContent = MSG.saveFail; $('volSaveState').className = 'hint errc'; }
+        toast(MSG.saveFail, 'err');
+        return false;
+      }
+      VOL.raw = merged;
+      var hupCmd = 'P=$(cat ' + shq(P_VOLPID) + ' 2>/dev/null | head -1); ' +
+        'if [ -n "$P" ] && kill -HUP "$P" 2>/dev/null; then echo CXHUP_OK; else echo CXHUP_FAIL; fi';
+      return ksuExec(hupCmd).then(function (hr) {
+        var hupOk = /CXHUP_OK/.test(hr.stdout || '');
+        var enabledChanged = (VOL.enabledAtLoad !== $('volEnabled').checked);
+        var msg;
+        if (hupOk) msg = enabledChanged ? MSG.gestureSavedRestart : MSG.gestureSaved;
+        else msg = MSG.gestureSavedManual;
+        VOL.enabledAtLoad = $('volEnabled').checked;
+        if ($('volSaveState')) {
+          $('volSaveState').textContent = msg;
+          $('volSaveState').className = 'hint ' + (hupOk ? 'okc' : 'warnc');
+        }
+        toast(msg, hupOk ? 'ok' : 'warn', 4200);
+        return true;
+      });
+    });
+  }
+
+  /* ── 页签与事件绑定 ── */
+  var CURRENT = 'pgHome';
+
+  function switchPage(id) {
+    CURRENT = id;
+    document.querySelectorAll('#tabs div').forEach(function (t) {
+      t.classList.toggle('on', t.getAttribute('data-pg') === id);
+    });
+    document.querySelectorAll('.page').forEach(function (p) {
+      p.classList.toggle('on', p.id === id);
+    });
+    try { localStorage.setItem('cxPage', id); } catch (e) { /* ignore */ }
+    if (id === 'pgHome') refreshStatus();
+    if (id === 'pgSet') { loadConfig(); loadVolume(); }
+    if (id === 'pgAbout') refreshStatus();
+  }
+
+  function bind(id, fn) {
+    var el = $(id);
+    if (el) el.onclick = fn;
+    else if (window.console) console.warn('missing element');
+  }
+
+  function init() {
+    document.querySelectorAll('#tabs div').forEach(function (t) {
+      t.onclick = function () { switchPage(t.getAttribute('data-pg')); };
+    });
+    bind('btnRefresh', function () {
+      withBusy($('btnRefresh'), '对时中…', function () {
+        return refreshStatus(false, true).then(function () { toast('状态已刷新', 'ok'); });
+      });
+    });
+    bind('btnNext', function () { withBusy($('btnNext'), '发送中…', nextQuestion); });
+    bind('btnHudShow', function () { withBusy($('btnHudShow'), '处理中…', hudShow); });
+    bind('btnHudUpdate', function () { withBusy($('btnHudUpdate'), '处理中…', hudUpdate); });
+    bind('btnHudHide', function () { withBusy($('btnHudHide'), '处理中…', hudHide); });
+    bind('btnSaveCfg', function () { withBusy($('btnSaveCfg'), '保存中…', saveConfig); });
+    bind('btnSaveVol', function () { withBusy($('btnSaveVol'), '保存中…', saveVolume); });
+    bind('btnKeyEye', function () {
+      var el = $('cfgKey');
+      var btn = $('btnKeyEye');
+      if (!el || !btn) return;
+      if (el.type === 'password') { el.type = 'text'; btn.textContent = '隐藏'; }
+      else { el.type = 'password'; btn.textContent = '显示'; }
+    });
+    var autoEl = $('autoNext');
+    if (autoEl) {
+      try { autoEl.checked = localStorage.getItem('cxAutoNext') === '1'; } catch (e) { /* ignore */ }
+      autoEl.addEventListener('change', function () {
+        try { localStorage.setItem('cxAutoNext', autoEl.checked ? '1' : '0'); } catch (e) { /* ignore */ }
+      });
+    }
+    bind('btnBridgeRetry', function () {
+      withBusy($('btnBridgeRetry'), '检测中…', function () {
+        return detectBridge().then(function (ok) {
+          if (!ok) { toast(MSG.bridgeFail, 'err'); return; }
+          toast('已就绪', 'ok');
+          loadConfig();
+          loadVolume();
+          return refreshStatus();
+        });
+      });
+    });
+    var saved = 'pgHome';
+    try { saved = localStorage.getItem('cxPage') || 'pgHome'; } catch (e) { saved = 'pgHome'; }
+    if (saved !== 'pgHome' && saved !== 'pgSet' && saved !== 'pgAbout') saved = 'pgHome';
+    switchPage(saved);
+    detectBridge().then(function (ok) {
+      if (!ok) return;
+      loadConfig();
+      loadVolume();
+      refreshStatus();
+    });
+    setInterval(function () {
+      if (document.visibilityState === 'hidden') return;
+      if (CURRENT === 'pgHome' || CURRENT === 'pgAbout') refreshStatus();
+    }, 15000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

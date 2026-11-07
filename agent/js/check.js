@@ -1,0 +1,1 @@
+(function(){ var $o = $('.questionWrap .singleoption.on'); if (!$o.length) return '无选中项'; var letter = $o.attr('name'); var txt = $o.text().trim().slice(0,40); var $hf = $('input[type=hidden][id^=answer]').filter(function(){return this.value;}); return '选中: name=' + letter + ' text=' + txt + ' | hidden值=' + $hf.map(function(){return this.id+'='+this.value}).get().join(','); })()

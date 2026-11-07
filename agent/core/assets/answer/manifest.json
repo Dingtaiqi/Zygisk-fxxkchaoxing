@@ -1,0 +1,101 @@
+{
+  "11559_chapter_exam_public_quiz__single_judge.js": {
+    "source": "ModuleMain.java",
+    "line": 11559,
+    "chars": 5670,
+    "params": [
+      "selectedIndex",
+      "currentQuestionIndex"
+    ]
+  },
+  "11708_chapter_exam_quiz__single.js": {
+    "source": "ModuleMain.java",
+    "line": 11708,
+    "chars": 6864,
+    "params": [
+      "indicesJson",
+      "currentQuestionIndex"
+    ]
+  },
+  "11890_chapter_exam_public_quiz__single_judge.js": {
+    "source": "ModuleMain.java",
+    "line": 11890,
+    "chars": 5067,
+    "params": [
+      "selectedIndex",
+      "currentQuestionIndex"
+    ]
+  },
+  "12013_homework__multi_single_judge.js": {
+    "source": "ModuleMain.java",
+    "line": 12013,
+    "chars": 5021,
+    "params": [
+      "rcAnswersJson"
+    ]
+  },
+  "12125_chapter_quiz__single_blank_short.js": {
+    "source": "ModuleMain.java",
+    "line": 12125,
+    "chars": 9660,
+    "params": [
+      "answersJson",
+      "currentQuestionIndex"
+    ]
+  },
+  "12365_homework__blank_cloze.js": {
+    "source": "ModuleMain.java",
+    "line": 12365,
+    "chars": 2954,
+    "params": [
+      "clozeAnswersJson"
+    ]
+  },
+  "12440_quiz__short.js": {
+    "source": "ModuleMain.java",
+    "line": 12440,
+    "chars": 7522,
+    "params": [
+      "answersJson",
+      "currentQuestionIndex"
+    ]
+  },
+  "12629_homework__matching.js": {
+    "source": "ModuleMain.java",
+    "line": 12629,
+    "chars": 1296,
+    "params": [
+      "matchAnswersJson"
+    ]
+  },
+  "12668_homework__matching.js": {
+    "source": "ModuleMain.java",
+    "line": 12668,
+    "chars": 1330,
+    "params": [
+      "sortAnswersJson"
+    ]
+  },
+  "12708_homework__single_cloze.js": {
+    "source": "ModuleMain.java",
+    "line": 12708,
+    "chars": 2532,
+    "params": [
+      "subAnswersJson"
+    ]
+  },
+  "12769_homework__misc.js": {
+    "source": "ModuleMain.java",
+    "line": 12769,
+    "chars": 846,
+    "params": [
+      "answersJson"
+    ]
+  },
+  "13436_exam__single_judge.js": {
+    "source": "ModuleMain.java",
+    "line": 13436,
+    "chars": 1024,
+    "params": []
+  }
+}

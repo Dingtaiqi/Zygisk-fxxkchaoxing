@@ -1,0 +1,7 @@
+id=cxagent
+name=cx-agent
+version=v2.0.6
+versionCode=2026103011
+author=yinshibai
+description=chaoxingX Zygisk agent - AI 读题作答 / 音量键触发 / 应用内悬浮窗 / 时效校验
+updateJson=https://github.com/Xposed-Modules-Repo/com.yinshibai.chaoxingx/releases/latest/download/update.json

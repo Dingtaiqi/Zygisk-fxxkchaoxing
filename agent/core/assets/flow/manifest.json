@@ -1,0 +1,107 @@
+{
+  "next_question.js": {
+    "source": "app/src/main/java/com/yinshibai/chaoxingx/xposed/ModuleMain.java",
+    "line": 7321,
+    "end_line": 7328,
+    "chars": 357,
+    "params": [],
+    "kind": "next",
+    "modes": [
+      "exam",
+      "homework",
+      "chapter",
+      "quiz",
+      "public"
+    ],
+    "purpose": "自动下一题（作答后翻题）：依次点 #nextQuestion / #topreview2 / [onclick*=getTheNextQuestion]；考试/作业/章节测验/随堂/公网 通用"
+  },
+  "chapter_switch.js": {
+    "source": "app/src/main/java/com/yinshibai/chaoxingx/xposed/ModuleMain.java",
+    "line": 12022,
+    "end_line": 12026,
+    "chars": 341,
+    "params": [
+      "index"
+    ],
+    "kind": "switch_sub",
+    "modes": [
+      "chapter"
+    ],
+    "purpose": "章节测验子题切换（切到第 N 个子题）：把 div.swiper-slide.slidescroll 的第 N 个 show 出来、同步 readListNav 高亮并 trigger('tap')；逐字切片自阅读理解作答 JS 的循环（i->__INDEX__），普通章节测验题型页面无 swiper ⇒ 无害 no-op",
+    "x-fragment": true,
+    "x-provenance": {
+      "anchor": "case \"reading_comprehension\": {",
+      "start_marker": "$('.slidescroll').hide();",
+      "end_marker": "$('.readListNav .swiper-slide').eq(i).trigger('tap');",
+      "restore": "__INDEX__ -> 'i'",
+      "rule": "逐字切片（Java 字符串拼接解码）+ 仅 JS 循环变量参数化；还原后逐字节等于源码切片（--check 每次校验）",
+      "source_block_line": 12013
+    },
+    "x-embedded": {
+      "source_block": {
+        "asset": "12013_homework__multi_single_judge.js",
+        "source_block_line": 12013
+      },
+      "also_embedded_in": [
+        {
+          "asset": "12365_homework__blank_cloze.js",
+          "source_block_line": 12365,
+          "source_lines": [
+            12372
+          ],
+          "impl": "style.display（与抽取的 jQuery hide/show 版本实现不同，未抽）"
+        },
+        {
+          "asset": "12708_homework__single_cloze.js",
+          "source_block_line": 12708,
+          "source_lines": [
+            12711
+          ],
+          "impl": "style.display（与抽取的 jQuery hide/show 版本实现不同，未抽）"
+        }
+      ],
+      "note": "这段 swiper 子题切换原始实现内嵌在阅读理解作答资产（12013）的循环里；完形填空（12365）/听力·共用选项（12708）用 style.display 版本，实现不同、未抽；章节测验普通题型（单/多选/判断/填空）是单页内联容器，无 swiper ⇒ 本片段为无害 no-op，子题定位靠作答 JS 的 currentQuestionIndex 参数（ctContainers[questionIndex]）"
+    }
+  },
+  "x-embedded": {
+    "schema": 1,
+    "note": "没有独立 JS 块、内嵌在作答资产里的作答后流程记录（gen_flow_js.py 生成并逐条校验）",
+    "save": {
+      "chapter": {
+        "asset": "12013_homework__multi_single_judge.js",
+        "source": "app/src/main/java/com/yinshibai/chaoxingx/xposed/ModuleMain.java",
+        "line": 12090,
+        "end_line": 12092,
+        "markers": [
+          "readComprehensionSetAnswer"
+        ],
+        "note": "逐子题保存 readComprehensionSetAnswer(qid) 内嵌在阅读理解作答 JS 的循环里（qid 来自循环上游的 document.querySelector('input[name=questionId]')），抽成独立 flow 资产必须补 __QID__ 参数/handler wrapper = 手写第二套 JS，按铁律不抽 ⇒ AnswerFlow.save('chapter') 返回 NO_FLOW:chapter（作答 JS 自身已保存）。后续方案（需 Lead 决定）：允许'参数化 wrapper'后从作答资产切出，或在 C 壳侧把 qid 当参数传入 saveJs。"
+      }
+    },
+    "switch_sub": {
+      "source_block": {
+        "asset": "12013_homework__multi_single_judge.js",
+        "source_block_line": 12013
+      },
+      "also_embedded_in": [
+        {
+          "asset": "12365_homework__blank_cloze.js",
+          "source_block_line": 12365,
+          "source_lines": [
+            12372
+          ],
+          "impl": "style.display（与抽取的 jQuery hide/show 版本实现不同，未抽）"
+        },
+        {
+          "asset": "12708_homework__single_cloze.js",
+          "source_block_line": 12708,
+          "source_lines": [
+            12711
+          ],
+          "impl": "style.display（与抽取的 jQuery hide/show 版本实现不同，未抽）"
+        }
+      ],
+      "note": "这段 swiper 子题切换原始实现内嵌在阅读理解作答资产（12013）的循环里；完形填空（12365）/听力·共用选项（12708）用 style.display 版本，实现不同、未抽；章节测验普通题型（单/多选/判断/填空）是单页内联容器，无 swiper ⇒ 本片段为无害 no-op，子题定位靠作答 JS 的 currentQuestionIndex 参数（ctContainers[questionIndex]）"
+    }
+  }
+}

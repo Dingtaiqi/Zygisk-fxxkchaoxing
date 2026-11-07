@@ -1,0 +1,9 @@
+# 构建产物（不入库）
+agent/out/
+agent/core/out/
+agent/update.json
+agent/zygisk/src/cx_dex_core.h
+
+# Python 缓存
+__pycache__/
+*.pyc

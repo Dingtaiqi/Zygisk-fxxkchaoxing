@@ -1,0 +1,1 @@
+(function(){ var cs = document.querySelectorAll('div.singleQuesId.ans-cc-exam'); if (!cs.length) return 'NO_EXAM_CONTAINER | body前500=' + document.body.innerText.slice(0,500); return '容器数=' + cs.length + ' || 第一题innerText: ' + cs[0].innerText.slice(0, 1200); })()
