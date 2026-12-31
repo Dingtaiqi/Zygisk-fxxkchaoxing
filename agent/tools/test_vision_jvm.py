@@ -351,6 +351,16 @@ public final class VisionTestCase {
         check(ImageFetcher.fetchDataUri("   ", 5, 1024) == null, "url 空白 -> null");
         check(ImageFetcher.fetchDataUri("ftp://example.invalid/a.png", 5, 1024) == null,
                 "非 http(s) 地址 -> null");
+        check("https://mooc1-api.chaoxing.com/ananas/latex/p/123".equals(
+                ImageFetcher.normalizeUrl("/ananas/latex/p/123")),
+                "站内相对路径补全默认 origin");
+        check("https://p.ananas.chaoxing.com/star3/a.png".equals(
+                ImageFetcher.normalizeUrl("//p.ananas.chaoxing.com/star3/a.png")),
+                "协议相对路径补全 https:");
+        check(dataUri.equals(ImageFetcher.normalizeUrl(dataUri)),
+                "data URI 归一化保持不变");
+        check("foo/bar.png".equals(ImageFetcher.normalizeUrl("foo/bar.png")),
+                "非根相对路径保持不变");
 
         // 5) 302 重定向跟随
         checkDataUri("/img/redirect", "302 重定向跟随（最终内容正确）");

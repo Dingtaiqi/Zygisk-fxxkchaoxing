@@ -40,7 +40,8 @@ final class ImageFetcher {
 
     /** 与一代一致：超星图片接口对 UA 有要求，且要带同站 Referer，否则可能 403。 */
     static final String UA = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36";
-    static final String REFERER = "https://mooc1-api.chaoxing.com/";
+    static final String DEFAULT_ORIGIN = "https://mooc1-api.chaoxing.com";
+    static final String REFERER = DEFAULT_ORIGIN + "/";
 
     /** 缓存最多条数（需求：约 20 条，避免同一题多轮请求重复下载）。 */
     private static final int CACHE_MAX_ENTRIES = 20;
@@ -96,6 +97,27 @@ final class ImageFetcher {
     }
 
     /**
+     * 规范化图片地址：将站内相对路径（如 {@code /ananas/latex/p/123}）和协议相对路径
+     * （{@code //host/path}）补全为完整 URL；其余（{@code http(s)://}、{@code data:} 等）原样返回。
+     */
+    static String normalizeUrl(String rawUrl) {
+        if (rawUrl == null) {
+            return "";
+        }
+        String url = rawUrl.trim();
+        if (url.isEmpty()) {
+            return "";
+        }
+        if (url.startsWith("//")) {
+            return "https:" + url;
+        }
+        if (url.startsWith("/")) {
+            return DEFAULT_ORIGIN + url;
+        }
+        return url;
+    }
+
+    /**
      * 下载图片并编码为 {@code data:<mime>;base64,<...>}。
      *
      * <p>已是 {@code data:} 开头的直接原样返回（调用方可能已经拿到 data URI，避免白跑一次网络）。
@@ -103,7 +125,7 @@ final class ImageFetcher {
      * jpeg/png/gif/webp 之一（content-type 只用于 WARN 文案，最终以魔数为准 —— 错误页
      * 常常也回 {@code image/*}）。成功结果进 LRU 缓存；失败<b>不</b>缓存（下一轮可能网络恢复）。
      *
-     * @param imageUrl   图片地址（http/https；data URI 直接返回）
+     * @param imageUrl   图片地址（http/https；支持站内相对路径与协议相对路径；data URI 直接返回）
      * @param timeoutSec 连接 + 读取超时（秒）；≤0 用 10，>60 夹到 60
      * @param maxBytes   原始图片字节上限；≤0 表示不限（一般传 3 MB，避免请求体过大）
      * @return data URI；空地址 / 非 http(s) / 非 2xx / 超限 / 非图片 / 任何异常 → null
@@ -112,7 +134,7 @@ final class ImageFetcher {
         if (imageUrl == null) {
             return null;
         }
-        String url = imageUrl.trim();
+        String url = normalizeUrl(imageUrl);
         if (url.isEmpty()) {
             Log.w(TAG, "图片下载跳过：地址为空");
             return null;
